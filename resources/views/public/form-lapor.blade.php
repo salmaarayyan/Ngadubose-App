@@ -1,340 +1,336 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NGADUBOSE - Buat Laporan Pengaduan Baru</title>
-    
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-[#F0F7FF] text-slate-800 font-sans min-h-screen flex flex-col">
+@extends('layouts.public')
+@section('title', 'Buat laporan')
+@section('content')
+<div class="mx-auto max-w-3xl px-6 py-12">
+    <h1 class="text-3xl font-extrabold text-navy">Buat laporan</h1>
+    <p class="mt-2 text-slate-600">Sampaikan laporan, aspirasi, atau saran Anda. Kolom bertanda * wajib diisi.</p>
 
-    @include('components.navbar')
-
-    <main class="max-w-4xl w-full mx-auto px-6 py-12 flex-grow">
-        
-        @if(session('sukses'))
-            <div class="mb-6 p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-xl text-emerald-800 text-sm font-medium shadow-sm flex items-start gap-3">
-                <i class="fas fa-check-circle text-emerald-600 mt-0.5 text-lg"></i>
-                <div>
-                    <p class="font-bold">Berhasil Terkirim!</p>
-                    <p class="text-xs text-emerald-700 mt-0.5">{{ session('sukses') }}</p>
-                    <a href="{{ url('/lacak-status') }}" class="text-xs text-emerald-600 underline font-semibold mt-2 inline-block hover:text-emerald-800">
-                        Lacak Status Progres Laporan Anda &rarr;
-                    </a>
-                </div>
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-xl text-red-800 text-sm font-medium shadow-sm">
-                <p class="font-bold">Terjadi Kesalahan Validasi!</p>
-                <ul class="list-disc list-inside text-xs mt-1 text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-            <div class="bg-[#002B5B] p-6 text-white text-center">
-                <h2 class="text-xl font-bold">Formulir Layanan Whistleblowing System</h2>
-                <p class="text-xs text-blue-200 mt-1">Sampaikan laporan, aspirasi, atau saran Anda secara valid, aman, dan rahasia.</p>
-            </div>
-
-            <form action="{{ route('laporan.store') }}" method="POST" enctype="multipart/form-data" class="p-8 space-y-6">
-                @csrf
-
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-3">Klasifikasi Layanan <span class="text-red-500">*</span></label>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        
-                        <label class="klasifikasi-card border-2 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition relative border-slate-200 has-[:checked]:border-[#002B5B] has-[:checked]:bg-blue-50/50">
-                            <input type="radio" name="klasifikasi" value="Pengaduan" {{ old('klasifikasi', 'Pengaduan') == 'Pengaduan' ? 'checked' : '' }} class="mt-1 accent-[#002B5B] klasifikasi-radio">
-                            <div>
-                                <span class="block text-sm font-bold text-slate-800">Pengaduan</span>
-                                <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">Laporan dugaan pelanggaran hukum/disiplin pegawai BPS Bantul.</span>
-                            </div>
-                        </label>
-
-                        <label class="klasifikasi-card border-2 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition relative border-slate-200 has-[:checked]:border-[#002B5B] has-[:checked]:bg-blue-50/50">
-                            <input type="radio" name="klasifikasi" value="Aspirasi" {{ old('klasifikasi') == 'Aspirasi' ? 'checked' : '' }} class="mt-1 accent-[#002B5B] klasifikasi-radio">
-                            <div>
-                                <span class="block text-sm font-bold text-slate-800">Aspirasi</span>
-                                <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">Ide, harapan, atau masukan demi kemajuan organisasi BPS Bantul.</span>
-                            </div>
-                        </label>
-
-                        <label class="klasifikasi-card border-2 rounded-xl p-4 flex items-start gap-3 cursor-pointer transition relative border-slate-200 has-[:checked]:border-[#002B5B] has-[:checked]:bg-blue-50/50">
-                            <input type="radio" name="klasifikasi" value="Informasi / Saran" {{ old('klasifikasi') == 'Informasi / Saran' ? 'checked' : '' }} class="mt-1 accent-[#002B5B] klasifikasi-radio">
-                            <div>
-                                <span class="block text-sm font-bold text-slate-800">Informasi / Saran</span>
-                                <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">Permintaan info umum atau saran perbaikan pelayanan publik.</span>
-                            </div>
-                        </label>
-
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1" id="label-judul">Judul Laporan / Ringkasan Masalah <span class="text-red-500">*</span></label>
-                    <input type="text" name="judul_laporan" value="{{ old('judul_laporan') }}" required maxlength="255" placeholder="Contoh: Dugaan penyimpangan anggaran atau saran fasilitas" class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#002B5B]">
-                    <span class="text-[11px] text-gray-400 mt-1 block" id="sublabel-judul">Tuliskan judul atau inti ringkasan laporan Anda secara singkat.</span>
-                </div>
-
-                <hr class="border-slate-100">
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Pelapor</label>
-                        <input type="text" name="nama_pelapor" value="{{ old('nama_pelapor') }}" maxlength="100" placeholder="Kosongkan jika ingin Anonim" class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#002B5B]">
-                        <span class="text-[11px] text-gray-400 mt-1 block">Identitas Anda dijamin aman & rahasia 100% oleh sistem.</span>
-                    </div>
-                    <div id="field-terlapor">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Terlapor / Oknum <span class="text-red-500">*</span></label>
-                        <input type="text" name="nama_terlapor" id="input_terlapor" value="{{ old('nama_terlapor') }}" maxlength="255" placeholder="Nama pegawai BPS yang dilaporkan" class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#002B5B]">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div id="field-jenis-pengaduan">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1">Jenis Pengaduan / Topik Laporan <span class="text-red-500">*</span></label>
-                        <select name="jenis_pengaduan" id="select_jenis_pengaduan" class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#002B5B]">
-                            <option value="">-- Pilih Jenis Pengaduan --</option>
-                            <option value="gratifikasi" {{ old('jenis_pengaduan') == 'gratifikasi' ? 'selected' : '' }}>Gratifikasi / Kasus Suap</option>
-                            <option value="benturan_kepentingan" {{ old('jenis_pengaduan') == 'benturan_kepentingan' ? 'selected' : '' }}>Benturan Kepentingan (Conflict of Interest)</option>
-                            <option value="korupsi" {{ old('jenis_pengaduan') == 'korupsi' ? 'selected' : '' }}>Tindak Pidana Korupsi</option>
-                            <option value="pelanggaran_aturan" {{ old('jenis_pengaduan') == 'pelanggaran_aturan' ? 'selected' : '' }}>Pelanggaran Aturan / Disiplin Kerja</option>
-                            <option value="lainnya" {{ old('jenis_pengaduan') == 'lainnya' ? 'selected' : '' }}>Lainnya / Masalah Umum</option>
-                        </select>
-                    </div>
-                    <div id="field-tanggal-kejadian">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1" id="label-tanggal">Tanggal Kejadian <span class="text-red-500" id="star-tanggal">*</span></label>
-                        <input type="date" name="tanggal_kejadian" id="input_tanggal" value="{{ old('tanggal_kejadian') }}" max="{{ date('Y-m-d') }}" required class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#002B5B]">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1" id="label-uraian">Uraian Kronologi Kejadian <span class="text-red-500">*</span></label>
-                    <textarea name="uraian_kronologi" rows="5" required maxlength="5000" placeholder="Tuliskan uraian.." class="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#002B5B] leading-relaxed">{{ old('uraian_kronologi') }}</textarea>
-                </div>
-                
-                <div id="field-bukti-pendukung">
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">
-                        Bukti Pendukung <span class="text-xs text-gray-400 font-normal">(Opsional)</span>
-                    </label>
-
-                    <div class="border border-slate-200 rounded-xl p-5 bg-slate-50">
-                        <input
-                            type="file"
-                            name="bukti_pelaporan[]"
-                            accept=".jpg,.jpeg,.png,.pdf"
-                            multiple
-                            class="block w-full text-sm text-slate-700
-                                file:mr-4 file:py-2 file:px-4
-                                file:rounded-lg file:border-0
-                                file:bg-[#002B5B] file:text-white
-                                hover:file:bg-[#003b7a]"
-                        >
-                        <div id="preview-container" class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3"></div>
-
-                        <p class="text-xs text-gray-500 mt-2">
-                            Maksimal 5 file, masing-masing 5 MB (JPG, JPEG, PNG, PDF)
-                        </p>
-                    </div>
-                </div>
-
-                <div class="mb-4">
-                    <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
-                    @error('g-recaptcha-response')
-                        <span class="text-xs text-red-500 mt-1 block">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div class="pt-2">
-                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-md shadow-emerald-200 flex items-center justify-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
-                        </svg>
-                        Kirim Pengaduan Ke Sistem
-                    </button>
-                </div>
-
-            </form>
+    @if (session('sukses'))
+        <div role="status" class="mt-6 rounded-lg border-l-4 border-emerald-600 bg-emerald-50 p-4 text-sm text-emerald-900">
+            <p class="font-bold">Berhasil terkirim</p>
+            <p class="mt-1 text-emerald-800">{{ session('sukses') }}</p>
+            <a href="{{ url('/lacak-status') }}" class="mt-2 inline-block font-semibold text-emerald-700 underline hover:text-emerald-900">
+                Lacak status progres laporan Anda &rarr;
+            </a>
         </div>
-    </main>
+    @endif
 
-    @include('components.footer')
+    @if ($errors->any())
+        <div role="alert" class="mt-6 rounded-lg border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-800">
+            <p class="font-semibold">Laporan belum terkirim. Periksa kolom berikut:</p>
+            <ul class="mt-2 list-disc pl-5">
+                @foreach ($errors->all() as $e)
+                    <li>{{ $e }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const radioKlasifikasi = document.querySelectorAll('.klasifikasi-radio');
-            const fieldTerlapor = document.getElementById('field-terlapor');
-            const fieldJenisPengaduan = document.getElementById('field-jenis-pengaduan');
-            const fieldTanggalKejadian = document.getElementById('field-tanggal-kejadian');
-            const fieldBuktiPendukung = document.getElementById('field-bukti-pendukung'); // Tambahan variabel bukti pendukung
-            
-            const inputTerlapor = document.getElementById('input_terlapor');
-            const selectJenisPengaduan = document.getElementById('select_jenis_pengaduan');
-            
-            const labelJudul = document.getElementById('label-judul');
-            const sublabelJudul = document.getElementById('sublabel-judul');
-            const labelUraian = document.getElementById('label-uraian');
-            
-            const inputTanggal = document.getElementById('input_tanggal');
-            const labelTanggal = document.getElementById('label-tanggal');
-            const starTanggal = document.getElementById('star-tanggal');
+    <form method="POST" action="{{ route('laporan.store') }}" enctype="multipart/form-data"
+          class="mt-8 space-y-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+        @csrf
 
-            function updateFormVisibility() {
-                const checkedRadio = document.querySelector('.klasifikasi-radio:checked');
-                if (!checkedRadio) return;
-                
-                const selectedValue = checkedRadio.value;
+        <fieldset>
+            <legend class="label">Klasifikasi <span class="text-red-600" aria-hidden="true">*</span></legend>
+            <div class="grid gap-3 md:grid-cols-3">
+                @foreach (config('wbs.klasifikasi') as $nama => $desc)
+                    <label class="flex cursor-pointer gap-3 rounded-lg border-2 border-slate-200 p-4 transition has-checked:border-navy has-checked:bg-mist has-focus-visible:outline-2 has-focus-visible:outline-blue">
+                        <input type="radio"
+                               name="klasifikasi"
+                               value="{{ $nama }}"
+                               class="klasifikasi-radio mt-1 accent-navy"
+                               @checked(old('klasifikasi', 'Pengaduan') === $nama)>
+                        <span>
+                            <span class="block text-sm font-bold text-navy">{{ $nama }}</span>
+                            <span class="mt-0.5 block text-xs leading-snug text-slate-600">{{ $desc }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('klasifikasi')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+        </fieldset>
 
-                if (selectedValue === 'Pengaduan') {
-                    fieldTerlapor.style.display = 'block';
-                    fieldJenisPengaduan.style.display = 'block';
-                    fieldTanggalKejadian.style.display = 'block';
-                    fieldBuktiPendukung.style.display = 'block'; // Tampilkan bukti pendukung
-                    
-                    inputTerlapor.setAttribute('required', 'required');
-                    selectJenisPengaduan.setAttribute('required', 'required');
+        <x-field name="judul_laporan" label="Judul laporan" :required="true" hint="Ringkasan singkat inti laporan.">
+            <input id="judul_laporan"
+                   type="text"
+                   name="judul_laporan"
+                   value="{{ old('judul_laporan') }}"
+                   maxlength="255"
+                   required
+                   class="input"
+                   placeholder="Contoh: Dugaan penyimpangan anggaran">
+        </x-field>
 
-                    inputTanggal.setAttribute('required', 'required');
-                    labelTanggal.innerHTML = 'Tanggal Kejadian <span class="text-red-500" id="star-tanggal">*</span>';
+        <div class="grid gap-6 md:grid-cols-2">
+            <x-field name="nama_pelapor" label="Nama pelapor" hint="Kosongkan jika ingin anonim. Identitas Anda dijaga kerahasiaannya.">
+                <input id="nama_pelapor"
+                       type="text"
+                       name="nama_pelapor"
+                       value="{{ old('nama_pelapor') }}"
+                       maxlength="100"
+                       class="input"
+                       autocomplete="off">
+            </x-field>
 
-                    labelJudul.innerHTML = 'Judul Laporan / Ringkasan Masalah <span class="text-red-500">*</span>';
-                    sublabelJudul.innerText = 'Tuliskan judul atau inti ringkasan laporan Anda secara singkat.';
-                    labelUraian.innerHTML = 'Uraian Kronologi Kejadian <span class="text-red-500">*</span>';
-                
-                } else if (selectedValue === 'Aspirasi') {
-                    fieldTerlapor.style.display = 'none';
-                    fieldJenisPengaduan.style.display = 'none';
-                    fieldTanggalKejadian.style.display = 'none';
-                    fieldBuktiPendukung.style.display = 'none'; // Sembunyikan bukti pendukung
+            <div id="field-terlapor">
+                <x-field name="nama_terlapor" label="Nama terlapor" :required="true">
+                    <input id="nama_terlapor"
+                           type="text"
+                           name="nama_terlapor"
+                           value="{{ old('nama_terlapor') }}"
+                           maxlength="255"
+                           required
+                           class="input"
+                           placeholder="Pegawai BPS yang dilaporkan">
+                </x-field>
+            </div>
 
-                    inputTerlapor.removeAttribute('required');
-                    selectJenisPengaduan.removeAttribute('required');
-                    inputTanggal.removeAttribute('required');
+            <div id="field-jenis-pengaduan">
+                <x-field name="jenis_pengaduan" label="Jenis laporan" :required="true">
+                    <select id="jenis_pengaduan" name="jenis_pengaduan" required class="input">
+                        <option value="">Pilih jenis laporan</option>
+                        @foreach (config('wbs.jenis') as $val => $label)
+                            <option value="{{ $val }}" @selected(old('jenis_pengaduan') === $val)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </x-field>
+            </div>
 
-                    labelJudul.innerHTML = 'Judul Aspirasi / Gagasan <span class="text-red-500">*</span>';
-                    sublabelJudul.innerText = 'Tuliskan judul atau inti gagasan/ide yang ingin Anda sampaikan.';
-                    labelUraian.innerHTML = 'Uraian Aspirasi atau Gagasan <span class="text-red-500">*</span>';
-                
-                } else {
-                    fieldTerlapor.style.display = 'none';
-                    fieldJenisPengaduan.style.display = 'none';
-                    fieldTanggalKejadian.style.display = 'none';
-                    fieldBuktiPendukung.style.display = 'none'; 
+            <div id="field-tanggal-kejadian">
+                <x-field name="tanggal_kejadian" label="Tanggal kejadian" :required="true">
+                    <input id="tanggal_kejadian"
+                           type="date"
+                           name="tanggal_kejadian"
+                           value="{{ old('tanggal_kejadian') }}"
+                           max="{{ now()->toDateString() }}"
+                           required
+                           class="input">
+                </x-field>
+            </div>
+        </div>
 
-                    inputTerlapor.removeAttribute('required');
-                    selectJenisPengaduan.removeAttribute('required');
-                    inputTanggal.removeAttribute('required');
+        <x-field name="uraian_kronologi" label="Uraian kronologi" :required="true" hint="Tuliskan waktu, lokasi, dan runtutan kejadian selengkap mungkin.">
+            <textarea id="uraian_kronologi"
+                      name="uraian_kronologi"
+                      rows="6"
+                      maxlength="5000"
+                      required
+                      class="input">{{ old('uraian_kronologi') }}</textarea>
+        </x-field>
 
-                    labelJudul.innerHTML = 'Judul Informasi / Saran <span class="text-red-500">*</span>';
-                    sublabelJudul.innerText = 'Tuliskan judul atau pokok informasi/saran yang ingin disampaikan.';
-                    labelUraian.innerHTML = 'Uraian Informasi atau Saran <span class="text-red-500">*</span>';
-                }
+        <div id="field-bukti-pendukung">
+            <x-field name="bukti_pelaporan"
+                     label="Bukti pendukung (opsional)"
+                     :hint="'Maksimal ' . config('wbs.max_files', 5) . ' file, masing-masing ' . config('wbs.max_file_mb', 5) . ' MB (JPG, JPEG, PNG, PDF). Foto bisa memuat lokasi dan data perangkat Anda.'">
+                <input id="bukti_pelaporan"
+                       type="file"
+                       name="bukti_pelaporan[]"
+                       accept=".jpg,.jpeg,.png,.pdf"
+                       multiple
+                       data-max="{{ config('wbs.max_files', 5) }}"
+                       data-max-mb="{{ config('wbs.max_file_mb', 5) }}"
+                       class="block w-full rounded-lg border border-dashed border-slate-300 bg-mist p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-navy file:px-4 file:py-2 file:text-white">
+                <p id="file-alert" role="alert" class="mt-2 hidden text-sm text-red-700"></p>
+                <div id="preview-container" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5"></div>
+            </x-field>
+        </div>
+
+        {{-- Honeypot: manusia tidak melihatnya, bot mengisinya. Tolak di server bila terisi. --}}
+        <div class="hidden" aria-hidden="true">
+            <input type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div>
+            <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
+            @error('g-recaptcha-response')<p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
+        </div>
+
+        <button type="submit" class="btn-go">Kirim laporan</button>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://www.google.com/recaptcha/api.js?hl=id" async defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const radios = document.querySelectorAll('.klasifikasi-radio');
+    const fieldTerlapor = document.getElementById('field-terlapor');
+    const fieldJenis = document.getElementById('field-jenis-pengaduan');
+    const fieldTanggal = document.getElementById('field-tanggal-kejadian');
+    const fieldBukti = document.getElementById('field-bukti-pendukung');
+
+    const inputTerlapor = document.getElementById('nama_terlapor');
+    const selectJenis = document.getElementById('jenis_pengaduan');
+    const inputTanggal = document.getElementById('tanggal_kejadian');
+    const inputJudul = document.getElementById('judul_laporan');
+    const inputUraian = document.getElementById('uraian_kronologi');
+
+    function setFieldGroup(wrapper, control, { visible, required }) {
+        if (!wrapper || !control) return;
+        wrapper.classList.toggle('hidden', !visible);
+        control.disabled = !visible;
+        if (visible && required) {
+            control.setAttribute('required', 'required');
+        } else {
+            control.removeAttribute('required');
+        }
+    }
+
+    function setLabelForField(inputEl, text, hintText) {
+        if (!inputEl) return;
+        const container = inputEl.closest('[data-field]') || inputEl.parentElement;
+        const label = container?.querySelector('label');
+        const hint = container?.querySelector('[data-hint], .hint, small, p.text-xs, p.text-slate-500');
+        if (label) {
+            label.innerHTML = `${text} <span class="text-red-600" aria-hidden="true">*</span>`;
+        }
+        if (hint && hintText) {
+            hint.textContent = hintText;
+        }
+    }
+
+    function updateFormByKlasifikasi() {
+        const checked = document.querySelector('.klasifikasi-radio:checked');
+        const val = checked ? checked.value : 'Pengaduan';
+        const isPengaduan = val === 'Pengaduan';
+
+        setFieldGroup(fieldTerlapor, inputTerlapor, { visible: isPengaduan, required: isPengaduan });
+        setFieldGroup(fieldJenis, selectJenis, { visible: isPengaduan, required: isPengaduan });
+        setFieldGroup(fieldTanggal, inputTanggal, { visible: isPengaduan, required: isPengaduan });
+        setFieldGroup(fieldBukti, inputFile, { visible: isPengaduan, required: false });
+
+        if (!isPengaduan) {
+            selectedFiles = [];
+            renderPreview();
+            syncInputFiles();
+        }
+
+        if (isPengaduan) {
+            setLabelForField(inputJudul, 'Judul laporan', 'Ringkasan singkat inti laporan.');
+            setLabelForField(inputUraian, 'Uraian kronologi', 'Tuliskan waktu, lokasi, dan runtutan kejadian selengkap mungkin.');
+        } else if (val === 'Aspirasi') {
+            setLabelForField(inputJudul, 'Judul aspirasi / gagasan', 'Tuliskan judul atau inti gagasan/ide yang ingin Anda sampaikan.');
+            setLabelForField(inputUraian, 'Uraian aspirasi atau gagasan', 'Sampaikan ide, harapan, atau masukan Anda secara jelas.');
+        } else {
+            setLabelForField(inputJudul, 'Judul informasi / saran', 'Tuliskan judul atau pokok informasi/saran yang ingin disampaikan.');
+            setLabelForField(inputUraian, 'Uraian informasi atau saran', 'Tuliskan informasi yang dibutuhkan atau saran perbaikan layanan.');
+        }
+    }
+
+    const inputFile = document.getElementById('bukti_pelaporan');
+    const previewContainer = document.getElementById('preview-container');
+    const fileAlert = document.getElementById('file-alert');
+    const maxFiles = inputFile ? (+inputFile.dataset.max || 5) : 5;
+    const maxBytes = inputFile ? ((+inputFile.dataset.maxMb || 5) * 1024 * 1024) : (5 * 1024 * 1024);
+    const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+    let selectedFiles = [];
+
+    function showFileError(msg) {
+        if (!fileAlert) return;
+        fileAlert.textContent = msg;
+        fileAlert.classList.remove('hidden');
+    }
+
+    function clearFileError() {
+        if (!fileAlert) return;
+        fileAlert.textContent = '';
+        fileAlert.classList.add('hidden');
+    }
+
+    function syncInputFiles() {
+        if (!inputFile) return;
+        const dt = new DataTransfer();
+        selectedFiles.forEach((file) => dt.items.add(file));
+        inputFile.files = dt.files;
+    }
+
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function renderPreview() {
+        if (!previewContainer) return;
+        previewContainer.innerHTML = '';
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const file = selectedFiles[i];
+            const card = document.createElement('div');
+            card.className = 'relative overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs';
+
+            if (file.type === 'application/pdf') {
+                const box = document.createElement('div');
+                box.className = 'flex h-24 flex-col items-center justify-center bg-red-50 px-2 text-center';
+                const badge = document.createElement('span');
+                badge.className = 'rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white';
+                badge.textContent = 'PDF';
+                const nameEl = document.createElement('span');
+                nameEl.className = 'mt-1.5 max-w-full truncate text-[11px] text-slate-700';
+                nameEl.textContent = file.name;
+                box.append(badge, nameEl);
+                card.appendChild(box);
+            } else {
+                const src = await readFileAsDataUrl(file);
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = file.name;
+                img.className = 'h-24 w-full object-cover';
+                card.appendChild(img);
             }
 
-            radioKlasifikasi.forEach(radio => {
-                radio.addEventListener('change', updateFormVisibility);
-            });
-
-            updateFormVisibility();
-        });
-
-        const input = document.querySelector('input[name="bukti_pelaporan[]"]');
-        const previewContainer = document.getElementById('preview-container');
-        let selectedFiles = [];
-
-        if (input) {
-            input.addEventListener('change', function () {
-                const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-                const maxSize = 5 * 1024 * 1024;
-                const files = Array.from(this.files).filter(file => {
-                    if (!allowedTypes.includes(file.type)) {
-                        alert(`File "${file.name}" tidak didukung. Gunakan JPG, JPEG, PNG, atau PDF.`);
-                        return false;
-                    }
-                    if (file.size > maxSize) {
-                        alert(`File "${file.name}" melebihi 5 MB.`);
-                        return false;
-                    }
-                    return true;
-                });
-                selectedFiles = selectedFiles.concat(files);
-
-                if (selectedFiles.length > 5) {
-                    alert('Maksimal 5 file yang dapat diunggah.');
-                    selectedFiles = selectedFiles.slice(0, 5);
-                }
-
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', `Hapus ${file.name}`);
+            btn.className = 'absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white hover:bg-red-700';
+            btn.innerHTML = '&times;';
+            btn.addEventListener('click', () => {
+                selectedFiles.splice(i, 1);
+                syncInputFiles();
                 renderPreview();
-                updateInputFiles();
             });
+
+            card.appendChild(btn);
+            previewContainer.appendChild(card);
         }
+    }
 
-        function renderPreview() {
-            previewContainer.innerHTML = '';
+    if (inputFile) {
+        inputFile.addEventListener('change', function () {
+            clearFileError();
+            const errors = [];
 
-            selectedFiles.forEach((file, index) => {
-                const reader = new FileReader();
+            for (const file of Array.from(this.files)) {
+                if (!allowedTypes.includes(file.type)) {
+                    errors.push(`"${file.name}" tidak didukung (gunakan JPG, PNG, atau PDF).`);
+                    continue;
+                }
+                if (file.size > maxBytes) {
+                    errors.push(`"${file.name}" melebihi batas ukuran.`);
+                    continue;
+                }
+                if (selectedFiles.length >= maxFiles) {
+                    errors.push(`Maksimal ${maxFiles} file yang dapat diunggah.`);
+                    break;
+                }
+                selectedFiles.push(file);
+            }
 
-                reader.onload = function (e) {
-                    let previewContent = '';
-                    if (file.type === 'application/pdf') {
-                        previewContent = `
-                            <div class="w-full h-24 bg-red-50 flex flex-col items-center justify-center border rounded-lg">
-                                <i class="fas fa-file-pdf text-red-500 text-2xl"></i>
-                                <span class="text-[10px] text-slate-600 mt-1 px-1 truncate max-w-full">${escapeHtml(file.name)}</span>
-                            </div>
-                        `;
-                    } else {
-                        previewContent = `<img src="${e.target.result}" class="w-full h-24 object-cover">`;
-                    }
+            if (errors.length > 0) {
+                showFileError(errors.join(' '));
+            }
 
-                    let html = `
-                        <div class="relative border rounded-lg overflow-hidden bg-white shadow-xs">
-                            ${previewContent}
-                            <button type="button"
-                                onclick="removeFile(${index})"
-                                class="absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
-                                &times;
-                            </button>
-                        </div>
-                    `;
-
-                    previewContainer.innerHTML += html;
-                };
-
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function removeFile(index) {
-            selectedFiles.splice(index, 1);
+            syncInputFiles();
             renderPreview();
-            updateInputFiles();
-        }
+        });
+    }
 
-        function updateInputFiles() {
-            if (!input) return;
-            const dataTransfer = new DataTransfer();
-            selectedFiles.forEach(file => {
-                dataTransfer.items.add(file);
-            });
-            input.files = dataTransfer.files;
-        }
-    </script>
-</body>
-</html>
+    radios.forEach((r) => r.addEventListener('change', updateFormByKlasifikasi));
+    updateFormByKlasifikasi();
+});
+</script>
+@endpush

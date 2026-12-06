@@ -1,80 +1,56 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Ngadubose BPS Kabupaten Bantul</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body class="bg-slate-50 flex items-center justify-center min-h-screen">
+@extends('layouts.public')
 
-    <div class="w-full max-w-md p-6">
-        <div class="bg-white border border-slate-100 rounded-3xl shadow-sm p-8 space-y-6">
-            <div class="text-center space-y-2">
-                <div class="w-12 h-12 bg-blue-50 text-[#002B5B] rounded-2xl flex items-center justify-center mx-auto font-black text-lg">
-                    <i class="fas fa-shield-alt"></i>
+@section('title', config('wbs.login.title'))
+
+@section('content')
+    <section class="mx-auto flex min-h-[65vh] max-w-6xl items-center justify-center px-6 py-12">
+        <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+            <div class="mb-8 text-center">
+                <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-mist text-navy">
+                    <i class="fas fa-shield-alt text-xl" aria-hidden="true"></i>
                 </div>
-                <h1 class="text-lg font-black text-slate-800">Admin Ngadubose</h1>
-                <p class="text-xs text-slate-400">Silakan masukkan akun administrator Anda untuk melanjutkan.</p>
+                <h1 class="text-2xl font-extrabold text-navy">{{ config('wbs.login.heading') }}</h1>
+                <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ config('wbs.login.description') }}</p>
             </div>
 
-            @if($errors->has('login_error'))
-                <div class="bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 rounded-2xl flex items-center gap-2">
-                    <i class="fas fa-exclamation-circle text-red-500 text-sm"></i>
+            @if ($errors->has('login_error'))
+                <div role="alert" class="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <i class="fas fa-exclamation-circle mt-0.5 text-red-600" aria-hidden="true"></i>
                     <span>{{ $errors->first('login_error') }}</span>
                 </div>
             @endif
 
-            <form action="{{ route('auth.login.submit') }}" method="POST" class="space-y-4">
+            <form action="{{ route('auth.login.submit') }}" method="POST" class="space-y-5">
                 @csrf
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Email Aktif</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i class="fas fa-envelope text-xs"></i>
-                        </span>
-                        <input type="email" name="email" value="{{ old('email') }}" required 
-                               class="w-full pl-9 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-1 focus:ring-[#002B5B] focus:bg-white transition" 
-                               placeholder="admin@bps.go.id">
-                    </div>
-                    @error('email') 
-                        <span class="text-red-500 text-[10px] mt-1 block">{{ $message }}</span> 
+                    <label for="email" class="label">{{ config('wbs.login.email') }}</label>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
+                           class="input" placeholder="{{ config('wbs.login.email_placeholder') }}">
+                    @error('email')
+                        <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
                     @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i class="fas fa-lock text-xs"></i>
-                        </span>
-                        <input type="password" name="password" required 
-                               class="w-full pl-9 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-1 focus:ring-[#002B5B] focus:bg-white transition" 
-                               placeholder="••••••••">
-                    </div>
+                    <label for="password" class="label">{{ config('wbs.login.password') }}</label>
+                    <input id="password" type="password" name="password" required autocomplete="current-password"
+                           class="input" placeholder="{{ config('wbs.login.password_placeholder') }}">
+                    @error('password')
+                        <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
+                    @enderror
                 </div>
 
-                <div class="flex items-center justify-between text-xs pt-1">
-                    <label class="flex items-center gap-2 cursor-pointer text-slate-600">
-                        <input type="checkbox" name="remember" class="rounded border-slate-300 text-[#002B5B] focus:ring-[#002B5B]">
-                        <span>Ingat Saya</span>
-                    </label>
-                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="rounded border-slate-300 text-navy focus:ring-blue">
+                    <span>{{ config('wbs.login.remember') }}</span>
+                </label>
 
-                <button type="submit" class="w-full py-3 bg-[#002B5B] hover:bg-blue-900 text-white text-xs font-bold rounded-2xl transition shadow-sm cursor-pointer flex items-center justify-center gap-2">
-                    <span>Masuk ke Panel</span>
-                    <i class="fas fa-arrow-right text-[10px]"></i>
+                <button type="submit" class="btn-primary w-full">
+                    {{ config('wbs.login.submit') }}
+                    <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                 </button>
             </form>
-
         </div>
-        
-        <div class="text-center mt-6 text-[11px] text-slate-400">
-            &copy; {{ date('Y') }} Whistleblowing System - BPS Kabupaten Bantul
-        </div>
-    </div>
-
-</body>
-</html>
+    </section>
+@endsection
