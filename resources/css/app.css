@@ -1,13 +1,27 @@
 @import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@import '@fontsource-variable/plus-jakarta-sans';
 
 @theme {
-  --color-bps-blue: #0B5FA5;
-  --color-bps-navy: #0A2F55;
-  --color-bps-green: #3FA535;
-  --color-bps-orange: #F28C1B;
-  --color-bps-mist: #F2F7FC;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #0A2F55;
+  --color-navy-deep: #002B5B;
+  --color-blue: #0B5FA5;
+  --color-green: #3FA535;
+  --color-orange: #F28C1B;
+  --color-mist: #F2F7FC;
+  --color-go: #059669;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  .btn-primary, .btn-ghost, .btn-go {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue;
+  }
+  .btn-primary { @apply bg-navy text-white hover:bg-navy-deep; }
+  .btn-ghost { @apply border border-navy/30 text-navy hover:bg-white; }
+  .btn-go { @apply w-full bg-go text-white hover:bg-emerald-700; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-navy; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm placeholder:text-slate-400 focus:border-blue focus:outline-2 focus:outline-blue/30; }
+  .ticket-barcode {
+    background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 6px, transparent 6px 11px, currentColor 11px 14px, transparent 14px 17px);
+  }
 }
