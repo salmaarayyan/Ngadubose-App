@@ -2,35 +2,66 @@
 
 namespace App\Livewire\Admin;
 
-use Livewire\Component;
-use Livewire\WithPagination;
 use App\Enums\StatusLaporan;
+use App\Exceptions\GoogleDriveAuthorizationException;
 use App\Models\Ticket;
-use Illuminate\Validation\Rule;
 use App\Models\TicketProgress;
+use App\Services\GoogleDriveService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use League\Flysystem\FilesystemException;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ManageLaporan extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     public $search = '';
+
     public $statusFilter = '';
+
     public $jenisPengaduanFilter = '';
+
     public $yearFilter = '';
-    
+
     public $isDetailOpen = false;
+
     public $selectedTicket = null;
 
     public $isStatusModalOpen = false;
+
     public $statusTicketId = null;
+
     public $newStatus = null;
+
     public $catatanAdmin = '';
 
-    public function updatingSearch() { $this->resetPage(); }
-    public function updatingStatusFilter() { $this->resetPage(); }
-    public function updatingJenisPengaduanFilter() { $this->resetPage(); }
-    public function updatingYearFilter() { $this->resetPage(); }
+    public array $buktiAdmin = [];
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingStatusFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingJenisPengaduanFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingYearFilter()
+    {
+        $this->resetPage();
+    }
 
     public function showDetail($ticketId)
     {
@@ -49,32 +80,85 @@ class ManageLaporan extends Component
         $this->statusTicketId = $ticketId;
         $this->newStatus = $status;
         $this->catatanAdmin = '';
+        $this->buktiAdmin = [];
+        $this->resetValidation();
         $this->isStatusModalOpen = true;
     }
 
-    public function saveStatusProgress()
+    public function saveStatusProgress(GoogleDriveService $googleDriveService): void
     {
         $this->validate([
             'statusTicketId' => ['required', 'integer', 'exists:tickets,id'],
-            'newStatus'      => ['required', Rule::enum(StatusLaporan::class)],
-            'catatanAdmin'   => ['required', 'string', 'min:3', 'max:1000'],
+            'newStatus' => ['required', Rule::enum(StatusLaporan::class)],
+            'catatanAdmin' => ['required', 'string', 'min:3', 'max:1000'],
+            'buktiAdmin' => ['nullable', 'array', 'max:'.config('wbs.max_files')],
+            'buktiAdmin.*' => [
+                'file',
+                'mimes:'.implode(',', config('wbs.allowed_upload_mimes')),
+                'max:'.(config('wbs.max_file_mb') * 1024),
+            ],
         ], [
-            'newStatus.enum' => 'Status laporan tidak valid.',
-            'catatanAdmin.max' => 'Catatan admin maksimal 1000 karakter.',
+            'newStatus.enum' => config('wbs.admin.reports.invalid_status'),
+            'catatanAdmin.required' => config('wbs.admin.reports.note_required'),
+            'catatanAdmin.min' => config('wbs.admin.reports.note_min'),
+            'catatanAdmin.max' => config('wbs.admin.reports.note_max'),
+            'buktiAdmin.max' => str_replace(
+                ':count',
+                (string) config('wbs.max_files'),
+                config('wbs.admin.reports.attachment_max_error'),
+            ),
+            'buktiAdmin.*.mimes' => str_replace(
+                ':formats',
+                strtoupper(implode(', ', config('wbs.allowed_upload_mimes'))),
+                config('wbs.admin.reports.attachment_type_error'),
+            ),
+            'buktiAdmin.*.max' => str_replace(
+                ':size',
+                (string) config('wbs.max_file_mb'),
+                config('wbs.admin.reports.attachment_size_error'),
+            ),
         ]);
 
         $ticket = Ticket::findOrFail($this->statusTicketId);
-        $ticket->update(['status' => $this->newStatus]);
+        $uploadedPaths = [];
 
-        TicketProgress::create([
-            'id_ticket' => $ticket->id,
-            'id_user' => Auth::id(),
-            'status' => $this->newStatus,
-            'catatan_admin' => $this->catatanAdmin,
-        ]);
+        if ($this->buktiAdmin !== []) {
+            try {
+                $uploadedPaths = $googleDriveService->uploadMultipleFiles(
+                    $this->buktiAdmin,
+                    $ticket->ticket_code,
+                );
+            } catch (FilesystemException|InvalidArgumentException $exception) {
+                Log::error('Admin progress attachment upload failed.', [
+                    'ticket_id' => $ticket->id,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                $this->addError('buktiAdmin', config('wbs.admin.reports.attachment_upload_error'));
+
+                return;
+            } catch (GoogleDriveAuthorizationException $exception) {
+                $this->addError('buktiAdmin', $exception->getMessage());
+
+                return;
+            }
+        }
+
+        DB::transaction(function () use ($ticket, $uploadedPaths): void {
+            $ticket->update(['status' => $this->newStatus]);
+
+            TicketProgress::create([
+                'id_ticket' => $ticket->id,
+                'id_user' => Auth::id(),
+                'status' => $this->newStatus,
+                'catatan_admin' => $this->catatanAdmin,
+                'bukti_admin' => $uploadedPaths === [] ? null : $uploadedPaths,
+            ]);
+        });
 
         $this->isStatusModalOpen = false;
-        session()->flash('success', 'Status laporan dan catatan admin berhasil diperbarui.');
+        $this->buktiAdmin = [];
+        session()->flash('success', config('wbs.admin.reports.updated'));
     }
 
     public function render()
@@ -91,9 +175,9 @@ class ManageLaporan extends Component
         // 2. Query untuk tabel (ditambah pencarian dan status)
         $tickets = (clone $baseQuery)
             ->when($this->search, function ($query) {
-                $query->where('ticket_code', 'like', '%' . $this->search . '%')
-                      ->orWhere('judul_laporan', 'like', '%' . $this->search . '%')
-                      ->orWhere('nama_pelapor', 'like', '%' . $this->search . '%');
+                $query->where('ticket_code', 'like', '%'.$this->search.'%')
+                    ->orWhere('judul_laporan', 'like', '%'.$this->search.'%')
+                    ->orWhere('nama_pelapor', 'like', '%'.$this->search.'%');
             })
             ->when($this->statusFilter, function ($query) {
                 $query->where('status', $this->statusFilter);
@@ -119,7 +203,7 @@ class ManageLaporan extends Component
         ];
 
         // Ambil daftar tahun unik untuk opsi select filter
-        $availableYears = Ticket::selectRaw('YEAR(created_at) as year')
+        $availableYears = Ticket::selectRaw('SUBSTRING(created_at, 1, 4) as year')
             ->distinct()
             ->orderBy('year', 'desc')
             ->pluck('year');
@@ -128,7 +212,7 @@ class ManageLaporan extends Component
             'tickets' => $tickets,
             'availableYears' => $availableYears,
             'statusCounts' => $statusCounts,       // Kirim data status ke view
-            'kategoriCounts' => $kategoriCounts   // Kirim data kategori ke view
+            'kategoriCounts' => $kategoriCounts,   // Kirim data kategori ke view
         ])->layout('layouts.admin');
     }
 }

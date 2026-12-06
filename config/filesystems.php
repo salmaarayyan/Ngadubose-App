@@ -31,10 +31,11 @@ return [
     'disks' => [
         'google' => [
             'driver' => 'google',
-            'clientId' => env('GOOGLE_DRIVE_CLIENT_ID', ''),
-            'clientSecret' => env('GOOGLE_DRIVE_CLIENT_SECRET', ''),
-            'refreshToken' => env('GOOGLE_DRIVE_REFRESH_TOKEN', ''),
-            'folderId' => env('GOOGLE_DRIVE_FOLDER_ID', '1AgWKf8C_IH7cdhQr-U1_obICfN7sBGMW'),
+            'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+            'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+            'refresh_token' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+            'folder_id' => env('GOOGLE_DRIVE_FOLDER_ID'),
+            'throw' => true,
         ],
 
         'local' => [
