@@ -12,6 +12,7 @@ Route::get('/google-drive/callback', [
 ])->name('google-drive.callback');
 
 Route::view('/', 'public.home')->name('home');
+Route::view('/panduan', 'public.panduan')->name('panduan');
 Route::get('/form-lapor', [TicketController::class, 'create'])->name('laporan.form');
 Route::post('/store-laporan', [TicketController::class, 'storeReport'])
     ->middleware('throttle:5,1')

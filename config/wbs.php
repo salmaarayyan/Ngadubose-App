@@ -10,6 +10,7 @@ return [
         'aria_label' => 'Utama',
         'links' => [
             'home' => 'Beranda',
+            'panduan' => 'Panduan',
             'lacak.status' => 'Lacak laporan',
         ],
         'report' => 'Buat laporan',
@@ -27,7 +28,7 @@ return [
         'pdf' => 'application/pdf',
     ],
     'footer' => [
-        'maps_url' => env('WBS_MAPS_URL', 'https://www.google.com/maps/search/?api=1&query=' . urlencode('Jl. Gatot Subroto No.3, Mandingan, Ringinharjo, Kec. Bantul, Kabupaten Bantul, Daerah Istimewa Yogyakarta 55712')),
+        'maps_url' => env('WBS_MAPS_URL', 'https://www.google.com/maps/search/?api=1&query='.urlencode('Jl. Gatot Subroto No.3, Mandingan, Ringinharjo, Kec. Bantul, Kabupaten Bantul, Daerah Istimewa Yogyakarta 55712')),
         'maps_label' => 'Peta lokasi :organization',
         'maps_link' => 'Buka lokasi di Google Maps',
         'copyright' => 'Seluruh Hak Cipta Dilindungi.',
