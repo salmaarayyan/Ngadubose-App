@@ -1,229 +1,235 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NGADUBOSE - Lacak Status Laporan</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-[#F0F7FF] text-gray-900 min-h-screen flex flex-col justify-between">
+@extends('layouts.public')
+@section('title', config('wbs.tracking.title'))
+@section('content')
+<div class="mx-auto max-w-5xl px-6 py-12">
+    <h1 class="text-3xl font-extrabold text-navy">{{ config('wbs.tracking.title') }}</h1>
+    <form method="GET" action="{{ route('lacak.status') }}" class="mt-6 flex flex-col gap-2 sm:flex-row">
+        <label for="kode_tiket" class="sr-only">{{ config('wbs.tracking.ticket_code') }}</label>
+        <input id="kode_tiket" name="kode_tiket" value="{{ $ticketCode ?? '' }}" required autocomplete="off" maxlength="30"
+               placeholder="Contoh: {{ config('wbs.ticket_example') }}" class="input font-mono">
+        <button class="btn-primary sm:w-auto">{{ config('wbs.tracking.search') }}</button>
+    </form>
 
-    @include('components.navbar')
+    @isset($error)
+        <p role="alert" class="mt-4 rounded-lg border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-800">
+            {{ $error }} <a href="{{ route('laporan.form') }}" class="font-semibold underline">{{ config('wbs.tracking.new_report') }}</a>
+        </p>
+    @endisset
 
-    <main class="max-w-6xl w-full mx-auto px-4 py-8 flex-grow">
-        <div class="max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8">
-            <h2 class="text-lg font-bold text-[#002B5B] mb-2 text-center">Lacak Status Laporan Anda</h2>
-            <p class="text-xs text-gray-500 text-center mb-4">Masukkan kode tiket resmi (WBS-XXXX) yang Anda dapatkan setelah mengirim laporan.</p>
-            
-            <form action="{{ url('/lacak-status') }}" method="GET" class="flex flex-col sm:flex-row gap-2">
-                <input 
-                    type="text" 
-                    name="kode_tiket" 
-                    value="{{ $ticketCode ?? '' }}" 
-                    placeholder="Contoh: WBS-2026-X7F2K" 
-                    required
-                    class="flex-grow px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                >
-                <button type="submit" class="bg-[#002B5B] text-white px-6 py-2 rounded-lg text-sm font-semibold hover:bg-blue-900 transition flex items-center justify-center gap-2">
-                    <i class="fas fa-search"></i> Cari Laporan
-                </button>
-            </form>
+    @isset($ticket)
+        @php
+            $keys = array_keys(config('wbs.steps'));
+            $progressEntries = $ticket->ticketProgress;
+            $currentStatus = ucfirst($progressEntries->first()?->status ?? ($ticket->status ?? strtolower($keys[0])));
+            $now = array_search($currentStatus, $keys, true);
+            $now = $now === false ? 0 : $now;
+        @endphp
+        <p class="mt-10 text-sm text-slate-600">Kode tiket <span class="rounded bg-white px-2 py-0.5 font-mono font-bold text-navy">{{ $ticket->ticket_code }}</span></p>
 
-            @if(isset($error) && $error)
-                <div class="mt-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg flex gap-3 items-start">
-                    <i class="fas fa-exclamation-circle text-red-500 mt-0.5 shadow-sm"></i>
-                    <div>
-                        <p class="text-sm text-red-700 font-medium">{{ $error }}</p>
-                        <a href="{{ url('/form-lapor') }}" class="text-xs text-red-600 underline font-semibold mt-1 inline-block hover:text-red-800">
-                            Kembali ke Formulir Pengaduan &rarr;
-                        </a>
-                    </div>
-                </div>
-            @endif
+        <div class="mt-4 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <div class="space-y-8">
+                <section class="rounded-xl border border-slate-200 bg-white p-6">
+                    <h2 class="text-lg font-bold text-navy">{{ config('wbs.tracking.details') }}</h2>
+                    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                        @foreach ([
+                            config('wbs.tracking.classification') => $ticket->klasifikasi ?? 'Pengaduan',
+                            config('wbs.tracking.type') => config('wbs.jenis.'.$ticket->jenis_pengaduan, str_replace('_', ' ', (string) $ticket->jenis_pengaduan)),
+                            'Pelapor' => $ticket->nama_pelapor ?: 'Anonim',
+                            'Terlapor' => $ticket->nama_terlapor ?: config('wbs.not_available'),
+                            config('wbs.tracking.incident_date') => $ticket->tanggal_kejadian?->translatedFormat('d F Y') ?? config('wbs.not_available'),
+                            config('wbs.tracking.received_at') => $ticket->created_at->translatedFormat('d F Y, H:i').' '.config('wbs.timezone_label', 'WIB'),
+                        ] as $k => $v)
+                            <div>
+                                <dt class="text-slate-500">{{ $k }}</dt>
+                                <dd class="font-semibold text-slate-800">{{ $v }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <h3 class="mt-6 text-sm text-slate-500">{{ config('wbs.tracking.description') }}</h3>
+                    <p class="mt-1 whitespace-pre-line rounded-lg bg-mist p-4 text-sm leading-relaxed text-slate-700">{{ $ticket->uraian }}</p>
+                </section>
+
+                <section class="rounded-xl border border-slate-200 bg-white p-6">
+                    <h2 class="text-lg font-bold text-navy">{{ config('wbs.tracking.responses') }}</h2>
+                    @if ($progressEntries->isNotEmpty())
+                        <ul class="mt-4 space-y-3">
+                            @foreach ($progressEntries as $p)
+                                <li class="rounded-lg bg-mist p-4 text-sm">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <strong class="text-navy">{{ config('wbs.steps.'.ucfirst($p->status).'.title', ucfirst($p->status)) }}</strong>
+                                            @if ($p->user?->nama)
+                                                <span class="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600">{{ $p->user->nama }}</span>
+                                            @endif
+                                        </div>
+                                        <time class="text-xs text-slate-500">{{ $p->created_at->translatedFormat('d F Y, H:i') }} {{ config('wbs.timezone_label', 'WIB') }}</time>
+                                    </div>
+                                    <p class="mt-2 leading-relaxed text-slate-700">{{ $p->catatan_admin }}</p>
+
+                                    @if (!empty($p->bukti_admin))
+                                        <div class="mt-3 border-t border-slate-200 pt-3">
+                                            <p class="mb-2 text-xs font-semibold text-slate-600">{{ config('wbs.tracking.attachments') }}</p>
+                                            <ul class="flex flex-wrap gap-2">
+                                                @foreach ($p->bukti_admin as $fileIndex => $filePath)
+                                                    @php
+                                                        $fileName = basename($filePath);
+                                                        $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                                                        $lampiranUrl = route('lacak.lampiran', [
+                                                            'ticketCode' => $ticket->ticket_code,
+                                                            'fileIndex' => $fileIndex,
+                                                            'progress_id' => $p->id,
+                                                        ]);
+                                                    @endphp
+                                                    <li wire:key="progress-{{ $p->id }}-attachment-{{ $fileIndex }}">
+                                                        <button type="button"
+                                                                data-popup-url="{{ $lampiranUrl }}"
+                                                                data-popup-title="{{ $fileName }}"
+                                                                data-popup-ext="{{ $ext }}"
+                                                                class="js-open-bukti inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy transition hover:border-blue hover:bg-blue/5">
+                                                            <span aria-hidden="true">↗</span>
+                                                            {{ config('wbs.tracking.open_attachment') }} · {{ $fileName }}
+                                                        </button>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="mt-4 rounded-lg bg-mist p-4 text-sm italic text-slate-500">Belum ada catatan atau tanggapan resmi dari tim pemeriksa untuk saat ini.</p>
+                    @endif
+                </section>
+            </div>
+
+            <section class="h-fit rounded-xl border border-slate-200 bg-white p-6">
+                <h2 class="text-lg font-bold text-navy">{{ config('wbs.tracking.status') }}</h2>
+                <ol class="mt-5 space-y-6 border-l-2 border-slate-200 pl-6">
+                    @foreach (config('wbs.steps') as $step)
+                        @php $done = $loop->index < $now; $cur = $loop->index === $now; @endphp
+                        <li class="relative" @if ($cur) aria-current="step" @endif>
+                            <span class="absolute -left-[34px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-white
+                                {{ $done || ($cur && $loop->last) ? 'bg-green' : ($cur ? 'bg-navy ring-4 ring-blue/25' : 'bg-slate-300') }}">{{ $done || ($cur && $loop->last) ? '✓' : '' }}</span>
+                            <p class="text-sm font-bold {{ $done || $cur ? 'text-navy' : 'text-slate-400' }}">{{ $step['title'] }}@if ($cur)<span class="ml-2 text-xs font-semibold text-blue">{{ config('wbs.tracking.current_step') }}</span>@endif</p>
+                            <p class="text-xs {{ $done || $cur ? 'text-slate-600' : 'text-slate-400' }}">{{ $step['desc'] }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+        </div>
+    @endisset
+
+    @if (! isset($ticket) && ! isset($error))
+        <p class="mt-12 text-center text-slate-500">{{ config('wbs.tracking.search_prompt') }}</p>
+    @endif
+</div>
+
+{{-- Modal / Pop-up Bukti Admin --}}
+<div id="bukti-popup"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="bukti-popup-title"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4">
+    <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-3.5">
+            <h3 id="bukti-popup-title" class="truncate text-sm font-bold text-navy">Bukti Lampiran</h3>
+            <button id="bukti-popup-close"
+                    type="button"
+                    aria-label="Tutup pop-up bukti"
+                    class="rounded-lg px-2.5 py-1 text-lg font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
+                &times;
+            </button>
         </div>
 
-        @if(isset($ticket) && $ticket)
-            <div class="mb-6">
-                <h1 class="text-2xl font-bold text-[#002B5B]">Detail Pelacakan Laporan</h1>
-                <p class="text-sm text-gray-500">Kode Tiket: <span class="font-mono font-bold text-gray-700 bg-gray-200 px-2 py-0.5 rounded">{{ $ticket->ticket_code }}</span></p>
-            </div>
+        <div id="bukti-popup-body" class="flex min-h-[260px] flex-1 items-center justify-center overflow-auto bg-slate-50 p-4">
+            <img id="bukti-popup-img" src="" alt="" class="hidden max-h-[75vh] max-w-full rounded-lg object-contain">
+            <iframe id="bukti-popup-frame" src="" title="Pratinjau Dokumen" class="hidden h-[72vh] w-full rounded-lg border border-slate-200 bg-white"></iframe>
+            <p id="bukti-popup-fallback" class="hidden text-sm text-slate-600"></p>
+        </div>
+    </div>
+</div>
+@endsection
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                
-                <div class="lg:col-span-2 space-y-6">
-                    
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <h2 class="text-lg font-bold text-gray-800 border-b border-gray-100 pb-3 mb-4 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-[#002B5B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            Rincian Laporan Anda
-                        </h2>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-6">
-                            <div>
-                                <span class="text-gray-400 block">Klasifikasi</span>
-                                <span class="font-semibold text-gray-700">{{ $ticket->klasifikasi ?? 'Pengaduan' }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block">Kategori Pelanggaran</span>
-                                <span class="font-semibold text-gray-700 uppercase">{{ str_replace('_', ' ', $ticket->jenis_pengaduan) }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block">Nama Pelapor</span>
-                                <span class="font-semibold text-gray-700">{{ $ticket->nama_pelapor ?? 'Anonim' }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block">Nama Terlapor</span>
-                                <span class="font-semibold text-gray-700">{{ $ticket->nama_terlapor }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block">Tanggal Kejadian</span>
-                                <span class="font-semibold text-gray-700">{{ \Carbon\Carbon::parse($ticket->tanggal_kejadian)->translatedFormat('d F Y') }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block">Tanggal Masuk Sistem</span>
-                                <span class="font-semibold text-gray-700">{{ \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d F Y - H:i') }} WIB</span>
-                            </div>
-                        </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('bukti-popup');
+    if (!modal) return;
 
-                        <div class="text-sm border-t border-gray-50 pt-4">
-                            <span class="text-gray-400 block mb-1">Uraian Kronologi Kejadian</span>
-                            <div class="bg-gray-50 p-4 rounded-lg text-gray-700 leading-relaxed whitespace-pre-line">
-                                {{ $ticket->uraian }}
-                            </div>
-                        </div>
-                    </div>
+    const titleEl = document.getElementById('bukti-popup-title');
+    const closeBtn = document.getElementById('bukti-popup-close');
+    const imgEl = document.getElementById('bukti-popup-img');
+    const frameEl = document.getElementById('bukti-popup-frame');
+    const fallbackEl = document.getElementById('bukti-popup-fallback');
+    let lastTrigger = null;
 
-                    <!-- BAGIAN RIWAYAT TANGGAPAN / CATATAN ADMIN BPS -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <h2 class="text-lg font-bold text-gray-800 border-b border-gray-100 pb-3 mb-4 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                            Riwayat Tanggapan & Catatan Admin BPS
-                        </h2>
-                        
-                        @php
-                            $progressList = $ticket->ticketProgress()->with('user')->latest()->get();
-                        @endphp
+    function resetContent() {
+        imgEl.classList.add('hidden');
+        imgEl.removeAttribute('src');
+        imgEl.alt = '';
 
-                        @if($progressList->count() > 0)
-                            <div class="space-y-4">
-                                @foreach($progressList as $progress)
-                                    <div class="flex items-start gap-4 bg-amber-50/60 p-4 rounded-lg border border-amber-100 text-sm">
-                                        <div class="bg-[#002B5B] text-white p-2 rounded-full shrink-0">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                        </div>
-                                        <div class="w-full">
-                                            <div class="flex items-center justify-between mb-1">
-                                                <span class="font-bold text-[#002B5B]">
-                                                    {{ $progress->user->nama ?? 'Admin BPS' }} 
-                                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 bg-white rounded border border-amber-200 ml-1 text-slate-600">Status: {{ $progress->status }}</span>
-                                                </span>
-                                                <span class="text-xs text-gray-400">{{ \Carbon\Carbon::parse($progress->created_at)->translatedFormat('d M Y - H:i') }} WIB</span>
-                                            </div>
-                                            <p class="text-gray-700 leading-relaxed mt-2">
-                                                {{ $progress->catatan_admin }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <p class="text-sm text-gray-500 italic text-center py-4">Belum ada catatan atau tanggapan resmi dari tim pemeriksa BPS untuk saat ini.</p>
-                        @endif
-                    </div>
+        frameEl.classList.add('hidden');
+        frameEl.removeAttribute('src');
 
-                </div>
+        fallbackEl.classList.add('hidden');
+        fallbackEl.textContent = '';
+    }
 
-                <div class="lg:col-span-1">
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sticky top-24">
-                        <h2 class="text-lg font-bold text-gray-800 border-b border-gray-100 pb-3 mb-6 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                            Status Penanganan
-                        </h2>
+    function openPopup(triggerBtn) {
+        lastTrigger = triggerBtn;
+        const url = triggerBtn.dataset.popupUrl;
+        const fileTitle = triggerBtn.dataset.popupTitle || 'Bukti Lampiran';
+        const ext = (triggerBtn.dataset.popupExt || '').toLowerCase();
 
-                        <!-- Ambil status saat ini secara akurat dari kolom status di tabel tickets -->
-                        @php 
-                            $currentStatus = strtolower($ticket->status ?? 'diterima'); 
-                        @endphp
+        resetContent();
+        titleEl.textContent = fileTitle;
 
-                        <div class="relative pl-6 space-y-8 before:absolute before:bottom-2 before:top-2 before:left-[9px] before:w-0.5 before:bg-gray-200">
-                            
-                            <!-- Step 1: Diterima -->
-                            <div class="relative">
-                                <span class="absolute -left-[23px] top-0.5 bg-green-500 text-white rounded-full p-1 z-10">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                </span>
-                                <h4 class="text-sm font-bold text-gray-800">Laporan Diterima</h4>
-                                <p class="text-xs text-gray-500">Laporan sukses masuk ke sistem antrean WBS.</p>
-                            </div>
+        const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+        if (imageExts.includes(ext)) {
+            imgEl.src = url;
+            imgEl.alt = fileTitle;
+            imgEl.classList.remove('hidden');
+        } else if (ext === 'pdf') {
+            frameEl.src = url;
+            frameEl.classList.remove('hidden');
+        } else {
+            fallbackEl.textContent = 'Pratinjau langsung tidak tersedia untuk format ini.';
+            fallbackEl.classList.remove('hidden');
+        }
 
-                            <!-- Step 2: Diverifikasi -->
-                            <div class="relative {{ in_array($currentStatus, ['diverifikasi', 'diproses', 'selesai']) ? '' : 'opacity-40' }}">
-                                @if(in_array($currentStatus, ['diverifikasi', 'diproses', 'selesai']))
-                                    <span class="absolute -left-[23px] top-0.5 bg-green-500 text-white rounded-full p-1 z-10">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                    </span>
-                                @else
-                                    <span class="absolute -left-[19px] top-1.5 bg-gray-300 rounded-full h-2 w-2 z-10"></span>
-                                @endif
-                                <h4 class="text-sm font-bold text-gray-800">Verifikasi Internal</h4>
-                                <p class="text-xs text-gray-500">Pemeriksaan dokumen dan bukti aduan oleh tim verifikator.</p>
-                            </div>
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        closeBtn.focus();
+    }
 
-                            <!-- Step 3: Diproses -->
-                            <div class="relative {{ in_array($currentStatus, ['diproses', 'selesai']) ? '' : 'opacity-40' }}">
-                                @if($currentStatus == 'diproses')
-                                    <span class="absolute -left-[22px] top-1 flex h-4 w-4 z-10">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-4 w-4 bg-[#002B5B]"></span>
-                                    </span>
-                                @elseif($currentStatus == 'selesai')
-                                    <span class="absolute -left-[23px] top-0.5 bg-green-500 text-white rounded-full p-1 z-10">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                                    </span>
-                                @else
-                                    <span class="absolute -left-[19px] top-1.5 bg-gray-300 rounded-full h-2 w-2 z-10"></span>
-                                @endif
-                                <h4 class="text-sm font-bold text-gray-800">Proses Tindak Lanjut</h4>
-                                @if($currentStatus == 'diproses')
-                                    <span class="text-[10px] text-blue-600 font-bold bg-blue-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Sedang Berjalan</span>
-                                @endif
-                                <p class="text-xs text-gray-500">Tim inspektorat/atasan sedang melakukan investigasi lapangan.</p>
-                            </div>
+    function closePopup() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        resetContent();
+        if (lastTrigger) {
+            lastTrigger.focus();
+            lastTrigger = null;
+        }
+    }
 
-                            <!-- Step 4: Selesai -->
-                            <div class="relative {{ $currentStatus == 'selesai' ? '' : 'opacity-40' }}">
-                                @if($currentStatus == 'selesai')
-                                    <span class="absolute -left-[22px] top-1 flex h-4 w-4 z-10">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-600"></span>
-                                    </span>
-                                @else
-                                    <span class="absolute -left-[19px] top-1.5 bg-gray-300 rounded-full h-2 w-2 z-10"></span>
-                                @endif
-                                <h4 class="text-sm font-bold text-gray-800">Umpan Balik Selesai</h4>
-                                @if($currentStatus == 'selesai')
-                                    <span class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Selesai</span>
-                                @endif
-                                <p class="text-xs text-gray-500">Pemberian solusi akhir dan penutupan berkas laporan.</p>
-                            </div>
+    document.querySelectorAll('.js-open-bukti').forEach((btn) => {
+        btn.addEventListener('click', () => openPopup(btn));
+    });
 
-                        </div>
-                    </div>
-                </div>
+    closeBtn.addEventListener('click', closePopup);
 
-            </div>
-        @elseif(!isset($error) || !$error)
-            <div class="text-center py-16 opacity-60 max-w-sm mx-auto">
-                <div class="text-6xl text-slate-300 mb-4">
-                    <i class="fas fa-search-location"></i>
-                </div>
-                <h3 class="text-base font-bold text-slate-700">Belum Ada Riwayat Pencarian</h3>
-                <p class="text-xs text-slate-500 mt-1">Silakan masukkan kode tiket pengaduan Anda pada form di atas untuk melihat rincian progres penanganan dari BPS.</p>
-            </div>
-        @endif
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closePopup();
+        }
+    });
 
-    </main>
-
-</body>
-</html>
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            closePopup();
+        }
+    });
+});
+</script>
+@endpush

@@ -12,7 +12,10 @@ class AuthTest extends TestCase
 
     public function test_halaman_login_dapat_dibuka(): void
     {
-        $this->get(route('auth.login'))->assertOk();
+        $this->get(route('auth.login'))
+            ->assertOk()
+            ->assertSee(config('wbs.login.heading'))
+            ->assertDontSee('cdn.jsdelivr.net/npm/@tailwindcss/browser');
     }
 
     public function test_admin_dapat_login_dengan_kredensial_benar(): void

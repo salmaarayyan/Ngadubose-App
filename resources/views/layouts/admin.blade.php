@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Admin - Ngadubose BPS</title>
+    <title>{{ str_replace(':organization', config('wbs.org'), config('wbs.admin.layout_title')) }}</title>
     
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin-charts.js'])
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+<body class="bg-mist text-slate-800 font-sans antialiased">
     <div x-data="{ isOpen: true }" class="flex min-h-screen overflow-x-hidden">
         
         <x-sidebar />
@@ -30,7 +30,7 @@
                         <i class="fas fa-bars text-lg"></i>
                     </button>
                     
-                    <span class="text-sm font-bold text-slate-700 hidden sm:inline-block">Dashboard Panel</span>
+                    <span class="text-sm font-bold text-slate-700 hidden sm:inline-block">{{ config('wbs.admin.header') }}</span>
                 </div>
 
                 <div class="flex items-center space-x-3">
@@ -40,15 +40,15 @@
                             
                             <div class="text-right hidden sm:block">
                                 <p class="text-sm font-semibold text-slate-800 leading-tight">
-                                    {{ Auth::user()->name ?? 'Admin' }}
+                                    {{ Auth::user()->nama ?? config('wbs.admin.role') }}
                                 </p>
                                 <p class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">
-                                    Admin BPS
+                                    {{ config('wbs.admin.role') }}
                                 </p>
                             </div>
                             
-                            <div class="w-9 h-9 rounded-full bg-[#002B5B] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                                {{ strtoupper(substr(Auth::user()->name ?? 'AD', 0, 1)) }}
+                            <div class="w-9 h-9 rounded-full bg-navy text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                                {{ strtoupper(substr(Auth::user()->nama ?? config('wbs.admin.avatar_fallback'), 0, 1)) }}
                             </div>
                             
                             <i class="fas fa-chevron-down text-xs text-slate-400 transition-transform duration-200" :class="profileOpen ? 'rotate-180' : ''"></i>
@@ -68,7 +68,7 @@
                             <form action="{{ url('/admin/logout') }}" method="POST">
                                 @csrf
                                 <button type="submit" class="flex w-full items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
-                                    <i class="fas fa-sign-out-alt w-5 mr-2"></i> Keluar Akun
+                                    <i class="fas fa-sign-out-alt w-5 mr-2"></i> {{ config('wbs.admin.logout') }}
                                 </button>
                             </form>
                         </div>

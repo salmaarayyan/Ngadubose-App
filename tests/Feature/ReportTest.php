@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Ticket;
+use App\Models\TicketProgress;
 use App\Services\GoogleDriveService;
 use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ReportTest extends TestCase
@@ -148,6 +150,85 @@ class ReportTest extends TestCase
         $this->get(route('lacak.status', ['kode_tiket' => 'WBS-2026-XXXXX']))
             ->assertOk()
             ->assertSee('tidak terdaftar');
+    }
+
+    public function test_lampiran_status_dapat_dibuka_dari_pelacakan(): void
+    {
+        Storage::fake('google');
+        $this->instance(GoogleDriveService::class, new GoogleDriveService);
+
+        $ticket = Ticket::create([
+            'ticket_code' => 'WBS-2026-ATTCH',
+            'klasifikasi' => 'Pengaduan',
+            'judul_laporan' => 'Laporan uji',
+            'nama_pelapor' => 'Anonim',
+            'jenis_pengaduan' => 'korupsi',
+            'uraian' => 'Uraian uji',
+            'nama_terlapor' => 'Pegawai A',
+            'tanggal_kejadian' => now()->subDay()->toDateString(),
+        ]);
+        $filePath = $ticket->ticket_code.'/bukti.pdf';
+        Storage::disk('google')->put($filePath, 'Lampiran dari BPS');
+
+        $progress = TicketProgress::create([
+            'id_ticket' => $ticket->id,
+            'status' => 'diverifikasi',
+            'catatan_admin' => 'Lampiran disertakan.',
+            'bukti_admin' => [$filePath],
+        ]);
+
+        $this->get(route('lacak.status', ['kode_tiket' => $ticket->ticket_code]))
+            ->assertOk()
+            ->assertSee(route('lacak.lampiran', [
+                'ticketCode' => $ticket->ticket_code,
+                'fileIndex' => 0,
+                'progress_id' => $progress->id,
+            ]));
+
+        $this->get(route('lacak.lampiran', [
+            'ticketCode' => $ticket->ticket_code,
+            'fileIndex' => 0,
+            'progress_id' => $progress->id,
+        ]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertStreamedContent('Lampiran dari BPS');
+    }
+
+    public function test_lampiran_status_tidak_dapat_diambil_dari_tiket_lain(): void
+    {
+        $ticket = Ticket::create([
+            'ticket_code' => 'WBS-2026-FIRST',
+            'klasifikasi' => 'Pengaduan',
+            'judul_laporan' => 'Laporan pertama',
+            'nama_pelapor' => 'Anonim',
+            'jenis_pengaduan' => 'korupsi',
+            'uraian' => 'Uraian uji',
+            'nama_terlapor' => 'Pegawai A',
+            'tanggal_kejadian' => now()->subDay()->toDateString(),
+        ]);
+        $otherTicket = Ticket::create([
+            'ticket_code' => 'WBS-2026-OTHER',
+            'klasifikasi' => 'Pengaduan',
+            'judul_laporan' => 'Laporan kedua',
+            'nama_pelapor' => 'Anonim',
+            'jenis_pengaduan' => 'korupsi',
+            'uraian' => 'Uraian uji',
+            'nama_terlapor' => 'Pegawai A',
+            'tanggal_kejadian' => now()->subDay()->toDateString(),
+        ]);
+        $progress = TicketProgress::create([
+            'id_ticket' => $otherTicket->id,
+            'status' => 'diverifikasi',
+            'catatan_admin' => 'Lampiran.',
+            'bukti_admin' => ['WBS-2026-OTHER/bukti.pdf'],
+        ]);
+
+        $this->get(route('lacak.lampiran', [
+            'ticketCode' => $ticket->ticket_code,
+            'fileIndex' => 0,
+            'progress_id' => $progress->id,
+        ]))->assertNotFound();
     }
 
     public function test_kirim_laporan_dibatasi_lima_kali_per_menit(): void

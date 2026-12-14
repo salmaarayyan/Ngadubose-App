@@ -5,7 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Url; 
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -13,8 +13,18 @@ class ManageUser extends Component
 {
     use WithPagination;
 
-    public $userId, $nama, $email, $nomor_hp, $password;
+    public $userId;
+
+    public $nama;
+
+    public $email;
+
+    public $nomor_hp;
+
+    public $password;
+
     public $isOpen = false;
+
     public $isEditMode = false;
 
     #[Url(except: '')]
@@ -25,27 +35,28 @@ class ManageUser extends Component
         $this->resetPage();
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
-            'nama'     => 'required|string|max:255',
-            'email'    => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
+            'nama' => 'required|string|max:255',
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
             'nomor_hp' => ['required', 'string', 'max:15', Rule::unique('users', 'nomor_hp')->ignore($this->userId)],
             'password' => $this->isEditMode ? 'nullable|string|min:8' : 'required|string|min:8',
         ];
     }
 
-    public function messages()
+    public function messages(): array
     {
         return [
-            'email.unique'     => 'Email sudah terdaftar.',
-            'nomor_hp.unique'  => 'Nomor HP sudah terdaftar.',
-            'password.required'=> 'Password wajib diisi.',
-            'password.min'     => 'Password minimal harus 8 karakter.',
+            'required' => config('wbs.admin.users.validation_required'),
+            'email.unique' => config('wbs.admin.users.email_unique'),
+            'nomor_hp.unique' => config('wbs.admin.users.phone_unique'),
+            'password.required' => config('wbs.admin.users.password_required'),
+            'password.min' => config('wbs.admin.users.password_min'),
         ];
     }
 
-    private function normalizeInput()
+    private function normalizeInput(): void
     {
         $this->email = strtolower(trim((string) $this->email));
         $this->nomor_hp = preg_replace('/\D/', '', (string) $this->nomor_hp);
@@ -55,14 +66,14 @@ class ManageUser extends Component
     {
         $users = User::query()
             ->when($this->search, function ($query) {
-                $query->where('nama', 'like', '%' . $this->search . '%')
-                      ->orWhere('email', 'like', '%' . $this->search . '%');
+                $query->where('nama', 'like', '%'.$this->search.'%')
+                    ->orWhere('email', 'like', '%'.$this->search.'%');
             })
             ->latest()
             ->paginate(10);
 
         return view('livewire.admin.manage-user', [
-            'users' => $users
+            'users' => $users,
         ])->layout('layouts.admin');
     }
 
@@ -113,21 +124,21 @@ class ManageUser extends Component
             $user->email = $this->email;
             $user->nomor_hp = $this->nomor_hp;
 
-            if (!empty($this->password)) {
+            if (! empty($this->password)) {
                 $user->password = $this->password;
             }
 
             $user->save();
-            session()->flash('success', 'Data Admin berhasil diperbarui!');
+            session()->flash('success', config('wbs.admin.users.updated'));
         } else {
             User::create([
-                'nama'     => $this->nama,
-                'email'    => $this->email,
+                'nama' => $this->nama,
+                'email' => $this->email,
                 'nomor_hp' => $this->nomor_hp,
                 'password' => $this->password,
             ]);
 
-            session()->flash('success', 'Data Admin berhasil disimpan!');
+            session()->flash('success', config('wbs.admin.users.saved'));
         }
 
         $this->closeModal();
@@ -138,11 +149,12 @@ class ManageUser extends Component
         $user = User::findOrFail($id);
 
         if ($user->id === Auth::id()) {
-            session()->flash('error', 'Anda tidak bisa menghapus akun yang sedang login.');
+            session()->flash('error', config('wbs.admin.users.delete_self'));
+
             return;
         }
 
         $user->delete();
-        session()->flash('success', 'Data Admin berhasil dihapus!');
+        session()->flash('success', config('wbs.admin.users.deleted'));
     }
 }

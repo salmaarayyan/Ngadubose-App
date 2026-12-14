@@ -2,16 +2,56 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
+use App\Exceptions\GoogleDriveAuthorizationException;
+use App\Services\GoogleDriveService;
+use App\Services\GoogleDriveTokenStore;
 use Google\Client;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use InvalidArgumentException;
+use League\Flysystem\FilesystemException;
+use RuntimeException;
 
 class GoogleDriveController extends Controller
 {
+    public function status(GoogleDriveService $googleDriveService): View
+    {
+        $status = 'connected';
+        $message = config('wbs.admin.google_drive.connected_message');
+
+        try {
+            $googleDriveService->checkConnection();
+        } catch (GoogleDriveAuthorizationException $exception) {
+            $status = 'disconnected';
+            $message = $exception->getMessage();
+        } catch (InvalidArgumentException $exception) {
+            $status = 'disconnected';
+            $message = config('wbs.google_drive.auth.config_incomplete');
+        } catch (FilesystemException|RuntimeException $exception) {
+            Log::warning('Google Drive connection check failed.', [
+                'exception' => $exception::class,
+            ]);
+
+            $status = 'unknown';
+            $message = config('wbs.admin.google_drive.check_failed');
+        }
+
+        return view('google-drive.status', compact('status', 'message'));
+    }
+
     public function redirectToGoogle(Request $request)
     {
         abort_unless(app()->environment('local'), 403);
+        abort_if(
+            blank(config('services.google_drive.client_id')) ||
+            blank(config('services.google_drive.client_secret')),
+            503,
+            config('wbs.google_drive.auth.credentials_missing'),
+        );
 
         $client = $this->createGoogleClient();
 
@@ -31,23 +71,22 @@ class GoogleDriveController extends Controller
         return redirect()->away($client->createAuthUrl());
     }
 
-    public function callback(Request $request)
+    public function callback(Request $request, GoogleDriveTokenStore $tokenStore)
     {
         abort_unless(app()->environment('local'), 403);
 
         if ($request->filled('error')) {
-            return response(
-                'Otorisasi Google dibatalkan: ' .
-                e($request->input('error')),
-                400
-            );
+            return response()->view('google-drive.token', [
+                'success' => false,
+                'message' => config('wbs.google_drive.auth.cancelled_message'),
+            ], 400);
         }
 
-        if (!$request->filled('code')) {
-            return response(
-                'Authorization code tidak ditemukan.',
-                400
-            );
+        if (! $request->filled('code')) {
+            return response()->view('google-drive.token', [
+                'success' => false,
+                'message' => config('wbs.google_drive.auth.code_missing'),
+            ], 400);
         }
 
         $expectedState = $request->session()->pull(
@@ -55,14 +94,14 @@ class GoogleDriveController extends Controller
         );
 
         if (
-            !$expectedState ||
-            !$request->filled('state') ||
-            !hash_equals($expectedState, $request->input('state'))
+            ! $expectedState ||
+            ! $request->filled('state') ||
+            ! hash_equals($expectedState, $request->input('state'))
         ) {
-            return response(
-                'State OAuth tidak valid. Silakan ulangi proses koneksi.',
-                400
-            );
+            return response()->view('google-drive.token', [
+                'success' => false,
+                'message' => config('wbs.google_drive.auth.state_error'),
+            ], 400);
         }
 
         $client = $this->createGoogleClient();
@@ -78,41 +117,50 @@ class GoogleDriveController extends Controller
                     'description' => $token['error_description'] ?? null,
                 ]);
 
-                return response(
-                    'Gagal mendapatkan token Google. Periksa log Laravel.',
-                    400
-                );
+                return response()->view('google-drive.token', [
+                    'success' => false,
+                    'message' => config('wbs.google_drive.auth.failed_message'),
+                ], 400);
             }
 
             if (empty($token['refresh_token'])) {
-                return response(
-                    'Google tidak mengembalikan refresh token. ' .
-                    'Pastikan access_type=offline dan prompt=consent, ' .
-                    'lalu ulangi otorisasi.',
-                    400
-                );
+                return response()->view('google-drive.token', [
+                    'success' => false,
+                    'message' => config('wbs.google_drive.auth.refresh_missing'),
+                ], 400);
             }
 
-            return response()->view('google-drive.token', [
-                'refreshToken' => $token['refresh_token'],
-            ]);
+            $tokenStore->storeRefreshToken($token['refresh_token']);
 
+            if (app()->configurationIsCached()) {
+                Artisan::call('config:clear');
+            }
+
+            config([
+                'filesystems.disks.google.refresh_token' => $token['refresh_token'],
+                'services.google_drive.refresh_token' => $token['refresh_token'],
+            ]);
+            Storage::forgetDisk('google');
+
+            return response()->view('google-drive.token', [
+                'success' => true,
+                'message' => config('wbs.google_drive.auth.connected_message'),
+            ]);
         } catch (\Throwable $e) {
             Log::error('Gagal mendapatkan token Google Drive', [
-                'message' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
-            return response(
-                'Terjadi kesalahan saat mendapatkan token. ' .
-                'Periksa storage/logs/laravel.log.',
-                500
-            );
+            return response()->view('google-drive.token', [
+                'success' => false,
+                'message' => config('wbs.google_drive.auth.failed_message'),
+            ], 500);
         }
     }
 
     private function createGoogleClient(): Client
     {
-        $client = new Client();
+        $client = new Client;
 
         $client->setClientId(
             config('services.google_drive.client_id')
@@ -123,7 +171,7 @@ class GoogleDriveController extends Controller
         );
 
         $client->setRedirectUri(
-            route('google-drive.callback')
+            config('services.google_drive.redirect_uri') ?: route('google-drive.callback')
         );
 
         return $client;

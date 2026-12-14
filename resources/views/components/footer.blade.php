@@ -1,51 +1,92 @@
-<footer class="bg-[#002B5B] border-t border-blue-900 px-4 py-8 text-white md:px-12">
-    <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 border-b border-white/10 pb-6 md:grid-cols-2">
+@php
+    $svg = fn (string $d) => '<svg class="size-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
+    $pin = '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>';
+    $social = [
+        'instagram' => '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+        'facebook' => '<path d="M14 8h3V4h-3a4 4 0 00-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8.5c0-.3.2-.5.5-.5z"/>',
+        'youtube' => '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
+    ];
 
-        <div class="space-y-3">
-            <h3 class="text-lg font-bold tracking-wider">BPS KABUPATEN BANTUL</h3>
-            <ul class="space-y-2 text-sm text-gray-300">
-                <li class="flex items-start gap-3">
-                    <svg class="mt-0.5 h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    <span>Jl. Ringroad Manding, Trirenggo, Kec. Bantul, Kabupaten Bantul, Daerah Istimewa Yogyakarta 55714</span>
-                </li>
-                <li class="flex items-center gap-3">
-                    <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                    </svg>
-                    <a href="mailto:bps3402@bps.go.id" class="hover:underline">bps3402@bps.go.id</a>
-                </li>
-                <li class="flex items-center gap-3">
-                    <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-                    </svg>
-                    <span>(0274) 367454</span>
-                </li>
+    $contactLink = config('wbs.contact.email');
+    $isUrlContact = is_string($contactLink) && \Illuminate\Support\Str::startsWith($contactLink, ['http://', 'https://']);
+
+    $address = config('wbs.contact.address');
+    $mapsEmbedUrl = config('wbs.footer.maps_embed_url')
+        ?: ($address
+            ? 'https://www.google.com/maps?q=' . urlencode($address) . '&output=embed'
+            : null);
+    $mapsExternalUrl = config('wbs.footer.maps_url')
+        ?: ($address
+            ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($address)
+            : null);
+@endphp
+
+<footer class="bg-navy-deep text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-8 px-6 pb-8 pt-12 md:grid-cols-2">
+        <div>
+            <p class="text-xl font-bold uppercase tracking-wide">{{ config('wbs.org') }}</p>
+            <ul class="mt-4 space-y-3 text-[15px] leading-relaxed text-slate-300">
+                <li class="flex gap-3">{!! $svg($pin) !!}<span>{{ $address }}</span></li>
+                @if ($contactLink)
+                    <li class="flex gap-3">
+                        {!! $svg($isUrlContact
+                            ? '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>'
+                            : '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>') !!}
+                        <a
+                            href="{{ $isUrlContact ? $contactLink : 'mailto:' . $contactLink }}"
+                            @if ($isUrlContact) target="_blank" rel="noopener noreferrer" @endif
+                            class="hover:underline"
+                        >
+                            {{ $contactLink }}
+                        </a>
+                    </li>
+                @endif
+                <li class="flex gap-3">{!! $svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>') !!}<span>{{ config('wbs.contact.phone') }}</span></li>
             </ul>
         </div>
 
-        <div class="h-40 w-full overflow-hidden rounded-lg border border-white/10 shadow-md">
-            <iframe
-                title="Lokasi BPS Kabupaten Bantul"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3952.1272714243615!2d110.3340058!3d-7.8817924!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e7a57dfb21efb05%3A0x6a0a0346bf48842!2sBPS%20Kabupaten%20Bantul!5e0!3m2!1sid!2sid!4v1710000000000"
-                class="h-full w-full border-0"
-                allowfullscreen=""
-                loading="lazy">
-            </iframe>
-        </div>
+        {{-- Peta tampil langsung di dalam footer --}}
+        @if ($mapsEmbedUrl)
+            <div class="relative h-44 w-full overflow-hidden rounded-xl border border-white/15 bg-white/5">
+                <iframe
+                    src="{{ $mapsEmbedUrl }}"
+                    class="h-full w-full border-0"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                    title="Peta lokasi {{ config('wbs.org') }}"
+                ></iframe>
 
+                @if ($mapsExternalUrl)
+                    <a
+                        href="{{ $mapsExternalUrl }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow transition hover:bg-slate-900"
+                    >
+                        {!! $svg($pin) !!}
+                        <span>{{ config('wbs.footer.maps_link') }}</span>
+                    </a>
+                @endif
+            </div>
+        @else
+            <div class="flex h-44 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-center text-sm text-slate-400">
+                {!! $svg($pin) !!}
+                <span>{{ str_replace(':organization', config('wbs.org'), config('wbs.footer.maps_label')) }}</span>
+            </div>
+        @endif
     </div>
 
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 pt-4 text-xs text-gray-400 sm:flex-row">
-        <div>
-            © {{ date('Y') }} <span class="font-semibold text-gray-300">BPS KABUPATEN BANTUL</span>. Seluruh Hak Cipta Dilindungi.
-        </div>
-        <div class="flex gap-4 text-base">
-            <a href="#" aria-label="Instagram" class="transition-colors hover:text-white"><i class="fab fa-instagram" aria-hidden="true"></i></a>
-            <a href="#" aria-label="Facebook" class="transition-colors hover:text-white"><i class="fab fa-facebook" aria-hidden="true"></i></a>
-            <a href="#" aria-label="YouTube" class="transition-colors hover:text-white"><i class="fab fa-youtube" aria-hidden="true"></i></a>
+    <div class="mx-auto max-w-6xl px-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-[13px] text-slate-400">
+            <p>© {{ date('Y') }} <b class="text-white">{{ strtoupper(config('wbs.org')) }}</b>. {{ config('wbs.footer.copyright') }}</p>
+            <ul class="flex gap-4 text-slate-300">
+                @foreach ($social as $nama => $d)
+                    @if (config("wbs.social.$nama"))
+                        <li><a href="{{ config("wbs.social.$nama") }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ucfirst($nama) }}" class="hover:text-white">{!! $svg($d) !!}</a></li>
+                    @endif
+                @endforeach
+            </ul>
         </div>
     </div>
 </footer>

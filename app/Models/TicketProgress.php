@@ -14,7 +14,15 @@ class TicketProgress extends Model
         'id_user',
         'status',
         'catatan_admin',
+        'bukti_admin',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'bukti_admin' => 'array',
+        ];
+    }
 
     public function ticket(): BelongsTo
     {

@@ -15,8 +15,9 @@ class AdminMiddleware
             return $next($request);
         }
         auth()->logout();
+
         return redirect()->route('auth.login')->withErrors([
-            'login_error' => 'Silakan login sebagai administrator terlebih dahulu.'
+            'login_error' => config('wbs.admin.auth_required'),
         ]);
     }
 }

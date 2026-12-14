@@ -4,26 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Google Drive OAuth Setup</title>
+    <title>{{ $success ? config('wbs.google_drive.auth.connected_title') : config('wbs.google_drive.auth.failed_title') }}</title>
 </head>
 <body>
-    <h2>Refresh Token Google Drive</h2>
-
-    <p>
-        Salin token berikut ke GOOGLE_DRIVE_REFRESH_TOKEN di file .env.
-        Jangan bagikan token ini kepada orang lain.
-    </p>
-
-    <textarea id="refreshToken" rows="6" cols="80" readonly>{{ $refreshToken }}</textarea>
-
-    <br><br>
-
-    <button type="button" onclick="
-        navigator.clipboard.writeText(
-            document.getElementById('refreshToken').value
-        ).then(() => alert('Token berhasil disalin.'));
-    ">
-        Salin Refresh Token
-    </button>
+    <main>
+        <h1>{{ $success ? config('wbs.google_drive.auth.connected_title') : config('wbs.google_drive.auth.failed_title') }}</h1>
+        <p>{{ $message }}</p>
+        @if (! $success)
+            <p>{{ config('wbs.google_drive.auth.failed_message') }}</p>
+        @endif
+    </main>
 </body>
 </html>
