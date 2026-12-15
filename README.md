@@ -1,62 +1,123 @@
-<<<<<<< HEAD
-# Ngadubose-App
-=======
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# NGADUBOSE
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi pengaduan (Whistle Blowing System) milik BPS Kabupaten Bantul. Masyarakat dapat mengirim laporan tanpa login, lalu memantau penanganannya dengan kode tiket. Admin BPS mengelola laporan melalui panel admin.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Halaman publik**
+- Form lapor dengan verifikasi reCAPTCHA dan unggah bukti
+- Kode tiket dan halaman Lacak Laporan
+- Panduan dan FAQ
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Panel admin**
+- Dasbor ringkasan laporan
+- Kelola laporan: ubah status, beri tanggapan, dan unggah bukti tindak lanjut
+- Kelola akun admin
+- Status koneksi Google Drive
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Setiap laporan baru dikirim sebagai notifikasi WhatsApp ke semua admin yang nomor HP-nya terisi.
 
-## Learning Laravel
+## Kebutuhan Sistem
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.3 atau lebih baru
+- Composer
+- Node.js dan npm
+- MySQL
+- Akun Google Cloud (Google Drive API), Google reCAPTCHA, dan Fonnte
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalasi Lokal
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. Ambil kode dan pasang library:
 
-## Agentic Development
+   ```bash
+   git clone https://github.com/salmaarayyan/Ngadubose-App.git
+   cd Ngadubose-App
+   composer install
+   npm ci
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+2. Siapkan konfigurasi:
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. Buat basis data MySQL kosong, lalu isi `.env` sesuai tabel di bawah.
+
+4. Buat tabel dan akun admin awal, lalu jalankan aplikasi:
+
+   ```bash
+   php artisan migrate --seed
+   npm run build
+   php artisan serve
+   ```
+
+Aplikasi dibuka di `http://localhost:8000`, sedangkan panel admin di `http://localhost:8000/admin/login`.
+
+## Konfigurasi `.env`
+
+| Variabel | Keterangan |
+|---|---|
+| `APP_URL` | Alamat aplikasi |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi MySQL |
+| `SEED_DEFAULT_PASSWORD` | Password akun admin awal. Wajib diisi sebelum menjalankan seeder |
+| `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | Kunci Google reCAPTCHA |
+| `FONNTE_TOKEN`, `FONNTE_URL` | Token dan alamat API pengiriman pesan Fonnte |
+| `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` | Kredensial OAuth dari Google Cloud |
+| `GOOGLE_DRIVE_REDIRECT_URI` | `<APP_URL>/google-drive/callback`, harus sama dengan yang didaftarkan di Google Cloud |
+| `GOOGLE_DRIVE_FOLDER_ID` | ID folder Google Drive tempat menyimpan bukti |
+| `GOOGLE_DRIVE_REFRESH_TOKEN` | Terisi otomatis setelah akun Google dihubungkan |
+
+File `.env` berisi data rahasia dan tidak boleh diunggah ke repositori.
+
+## Akun Admin Awal
+
+Email akun awal adalah `admin@bpsbantul.com`, dengan password sesuai `SEED_DEFAULT_PASSWORD`. Setelah login pertama, buka menu kelola user untuk mengganti password dan mengisi nomor HP. Nomor HP diperlukan agar notifikasi WhatsApp terkirim.
+
+Jangan menjalankan seeder lagi setelah aplikasi dipakai, karena password akun tersebut akan kembali ke nilai `SEED_DEFAULT_PASSWORD`.
+
+## Menghubungkan Google Drive
+
+Akun Google hanya dapat dihubungkan saat `APP_ENV=local`.
+
+1. Jalankan aplikasi secara lokal dengan kredensial Google Drive yang akan dipakai.
+2. Login sebagai admin, lalu buka `/admin/google-drive` dan hubungkan akun Google.
+3. Salin nilai `GOOGLE_DRIVE_REFRESH_TOKEN` dari `.env` lokal ke `.env` server.
+
+Pastikan status aplikasi OAuth di Google Cloud bukan *Testing*, karena refresh token pada status tersebut hanya berlaku 7 hari.
+
+## Deployment
+
+1. Arahkan document root server ke folder `public`.
+2. Pada `.env` server, atur `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=error`, `SESSION_SECURE_COOKIE=true`, dan `APP_URL` dengan alamat HTTPS.
+3. Pastikan folder `storage` dan `bootstrap/cache` dapat ditulis oleh server.
+4. Jalankan perintah berikut. Baris `db:seed` hanya untuk pemasangan pertama dan harus dijalankan sebelum `optimize`.
+
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   npm ci
+   npm run build
+   php artisan key:generate
+   php artisan migrate --force
+   php artisan db:seed --force
+   php artisan optimize
+   ```
+
+Untuk pembaruan berikutnya, lewati `key:generate` dan `db:seed`. Setiap kali `.env` diubah, jalankan ulang `php artisan optimize`.
+
+## Pengujian
+
+Pengujian otomatis memakai SQLite di memori, sehingga ekstensi PHP `pdo_sqlite` perlu aktif.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Teknologi
 
-## Contributing
+Laravel 13, Livewire 4, Tailwind CSS, Vite, dan MySQL.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Pengembang
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
->>>>>>> b39b312 (chore(core): inisialisasi project laravel)
+Tim Capstone Project Teknologi Informasi, Universitas Muhammadiyah Yogyakarta, bekerja sama dengan BPS Kabupaten Bantul.
